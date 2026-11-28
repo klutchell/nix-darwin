@@ -493,6 +493,7 @@
     [merge]
     squash = false   # keep every commit (AGENTS.md rule)
     remove = false   # keep the worktree after merge
+    commit = false   # refuse a dirty tree; never auto-commit
   '';
 
   home.file.".prettierrc".text = ''
