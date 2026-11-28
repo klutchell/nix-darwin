@@ -12,11 +12,13 @@
   # its own instead of the whole directory.
   skills = [
     "balena-img-inspect"
+    "balena-versionist"
     "bump-dep"
     "daily-accomplishment-summary"
     "kyle-voice"
     "morning-zulip-catchup"
     "sandbox-forensics"
+    "standup"
     "tracking-security-fixes"
   ];
 in {
