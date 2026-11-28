@@ -3,7 +3,11 @@
   config,
   lib,
   ...
-}: {
+}: let
+  # One-shot claude for commit messages: no tools, no saved session. The flags
+  # come from `wt config --help`.
+  claudeQuick = "MAX_THINKING_TOKENS=0 claude -p --no-session-persistence --model=haiku --tools='' --safe-mode --setting-sources=user --system-prompt=''";
+in {
   home.sessionPath = [
     "$HOME/.local/bin"
   ];
@@ -209,7 +213,8 @@
             key = "<c-a>";
             context = "files";
             description = "AI commit message";
-            command = ''git commit -s -F <(claude -p "Generate a commit message for the staged changes. Match the style of recent commits in this repo. Output ONLY the raw commit message, nothing else — no markdown fences, no explanation.")'';
+            # claudeQuick has no tools, so stdin carries the history and diff.
+            command = ''git commit -s -F <({ git log -10 --format='%B%n---'; echo '=== staged diff'; git diff --cached; } | ${claudeQuick} "Write a commit message for the staged diff. Match the style of the recent commits above it, trailers included. Output only the raw message.")'';
             output = "log";
           }
         ];
@@ -494,6 +499,12 @@
     squash = false   # keep every commit (AGENTS.md rule)
     remove = false   # keep the worktree after merge
     commit = false   # refuse a dirty tree; never auto-commit
+
+    [commit]
+    stage = "tracked"   # never auto-stage untracked files
+
+    [commit.generation]
+    command = "${claudeQuick}"
   '';
 
   home.file.".prettierrc".text = ''
