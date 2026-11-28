@@ -7,6 +7,7 @@ in {
     # ./aerospace.nix
     ./bash.nix
     ./balena.nix
+    ./claude.nix
     ./core.nix
     ./git.nix
     # ./secrets.nix
