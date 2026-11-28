@@ -89,6 +89,9 @@ in {
       };
       core = {
         editor = "nano";
+        # Every git process uses the nix ssh, whatever its PATH. Apple's ssh
+        # cannot use the ed25519-sk key on the YubiKey.
+        sshCommand = "${config.programs.ssh.package}/bin/ssh";
       };
       color = {
         ui = true;
