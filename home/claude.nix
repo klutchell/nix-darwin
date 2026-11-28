@@ -17,6 +17,7 @@
     "daily-accomplishment-summary"
     "kyle-voice"
     "morning-zulip-catchup"
+    "pm"
     "sandbox-forensics"
     "standup"
     "tracking-security-fixes"
