@@ -9,8 +9,13 @@
     runtimeInputs = [config.programs.git.package pkgs.gnugrep];
     text = builtins.readFile ./scripts/git-sign-push.sh;
   };
+  claudeReviewGates = pkgs.writeShellApplication {
+    name = "claude-review-gates";
+    runtimeInputs = [pkgs.jq pkgs.gnugrep pkgs.coreutils];
+    text = builtins.readFile ./scripts/claude-review-gates.sh;
+  };
 in {
-  home.packages = [gitSignPush];
+  home.packages = [gitSignPush claudeReviewGates];
 
   # `programs.git` will generate the config file: ~/.config/git/config
   # to make git use this config file, `~/.gitconfig` should not exist!
