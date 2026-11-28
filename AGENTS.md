@@ -14,7 +14,7 @@ one agent works at the same time. worktrunk (`wt`) manages the worktrees:
 ```sh
 wt switch --create <branch>   # create the branch and its worktree
 # make the change, then commit
-wt merge --no-squash          # rebase, fast-forward main, remove the worktree
+wt merge                      # rebase, fast-forward main; the worktree stays
 ```
 
 `wt merge` merges the *current* branch into the target branch, not the reverse.
@@ -23,10 +23,6 @@ The target defaults to `main`.
 Keep every commit. Do not squash. Write the commit message that belongs on
 `main` before you merge.
 
-Add `--no-remove` when you run `wt merge` inside the worktree that it merges.
-`wt` deletes the worktree directory otherwise, and the shell loses its working
-directory.
-
 An agent cannot always run `wt merge`. `wt` moves the `main` ref, then checks
 the files out in the main checkout. A sandbox that denies writes outside the
 worktree makes that checkout fail with `Operation not permitted`. `wt` rolls the
@@ -34,7 +30,8 @@ ref back, and nothing changes. Ask the user to run the merge in that case.
 
 ## Commits
 
-Sign every commit with both flags: `git commit -s -S`.
+Agents commit with `-s` only. After `wt merge`, the user runs `git sign-push`
+on `main`. The script re-signs the unpushed `main` commits and pushes them.
 
 This repository does not use conventional commits, and it does not use
 versionist. Write a short imperative subject, as the existing history does. Do

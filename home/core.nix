@@ -489,6 +489,10 @@
     # Worktree path: sibling directory with @ separator
     # e.g., ~/src/org/repo@feature-branch
     worktree-path = "{{ repo_path }}/../{{ repo }}@{{ branch | sanitize }}"
+
+    [merge]
+    squash = false   # keep every commit (AGENTS.md rule)
+    remove = false   # keep the worktree after merge
   '';
 
   home.file.".prettierrc".text = ''
