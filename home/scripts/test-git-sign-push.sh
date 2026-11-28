@@ -10,7 +10,7 @@ trap 'gpgconf --kill gpg-agent 2>/dev/null || true; rm -rf "$work"' EXIT
 
 mkdir -m 700 "$GNUPGHOME"
 gpg --batch --passphrase '' --quick-gen-key 'Test <test@example.invalid>' \
-  ed25519 sign never 2>/dev/null
+  ed25519 sign never
 fpr="$(gpg --list-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')"
 echo "$fpr:6:" | gpg --import-ownertrust 2>/dev/null
 
