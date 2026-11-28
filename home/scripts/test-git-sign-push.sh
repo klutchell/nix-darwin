@@ -45,6 +45,13 @@ other() {
 statuses() { git -C "$work/$1" log --format=%G? "$2" | sort -u; }
 remote_sha() { git -C "$work/$1" ls-remote origin refs/heads/feature | cut -f1; }
 
+# edit NAME FILE MESSAGE: write FILE in clone NAME and commit it.
+edit() {
+  echo "$3" >"$work/$1/$2"
+  git -C "$work/$1" add "$2"
+  git -C "$work/$1" commit -q -m "$3"
+}
+
 # Case 1: branch with no upstream. The script signs and pushes all commits.
 new_repo one
 git -C "$work/one" commit -q --allow-empty -m a
@@ -85,18 +92,22 @@ fi
 [ ! -d "$(git -C "$work/three" rev-parse --git-path rebase-merge)" ] \
   || fail "case 3: a rebase is still in progress"
 
-# Case 4: --keep-base. The pushed commit keeps its SHA, and the script signs
-# only the new commit.
+# Case 4: --keep-base with a new commit on top of the upstream, and
+# origin/main moved. The branch keeps its fork point. The script signs both
+# branch commits and force-pushes.
 new_repo four
+fork="$(git -C "$work/four" rev-parse HEAD)"
 git -C "$work/four" commit -q --allow-empty -m pushed
 git -C "$work/four" push -q 2>/dev/null
-pushed="$(git -C "$work/four" rev-parse HEAD)"
 git -C "$work/four" commit -q --allow-empty -m new
+other four main
+git -C "$work/four-other" commit -q --allow-empty -m main-moved
+git -C "$work/four-other" push -q origin main
 (cd "$work/four" && bash "$script" --keep-base)
-git -C "$work/four" merge-base --is-ancestor "$pushed" origin/feature \
-  || fail "case 4: the script rewrote a published commit"
-[ "$(git -C "$work/four" log --format=%G? -1 origin/feature)" = G ] \
-  || fail "case 4: the new commit is not signed"
+[ "$(git -C "$work/four" rev-parse origin/feature~2)" = "$fork" ] \
+  || fail "case 4: the fork point changed"
+[ "$(statuses four "$fork..origin/feature")" = G ] \
+  || fail "case 4: not every branch commit is signed"
 
 # Case 5 (must fail): the remote branch has a commit that the local branch
 # lacks. The script exits non-zero, and the remote branch is unchanged.
@@ -114,4 +125,40 @@ fi
 [ "$(remote_sha five)" = "$remote_before" ] \
   || fail "case 5: the remote branch changed"
 
-echo "PASS: 5 cases"
+# Case 6: --keep-base after a local squash of pushed fixup commits, plus one
+# new commit. The script keeps the squash, signs it and force-pushes.
+new_repo six
+fork="$(git -C "$work/six" rev-parse HEAD)"
+edit six f one
+edit six f "fixup! one"
+edit six g "fixup! one"
+git -C "$work/six" push -q 2>/dev/null
+pushed_tree="$(git -C "$work/six" rev-parse 'HEAD^{tree}')"
+GIT_SEQUENCE_EDITOR=true git -C "$work/six" rebase -q -i --autosquash "$fork"
+edit six h new
+(cd "$work/six" && bash "$script" --keep-base)
+[ "$(git -C "$work/six" rev-list --count "$fork..origin/feature")" = 2 ] \
+  || fail "case 6: expected the squash plus the new commit"
+[ "$(git -C "$work/six" rev-parse 'origin/feature~1^{tree}')" = "$pushed_tree" ] \
+  || fail "case 6: the squash lost content"
+[ "$(statuses six "$fork..origin/feature")" = G ] \
+  || fail "case 6: not every branch commit is signed"
+
+# Case 7 (must fail): --keep-base after a local rewrite, and another clone
+# pushed a commit to the branch. The script exits non-zero, and the remote
+# branch is unchanged.
+new_repo seven
+edit seven f mine
+git -C "$work/seven" push -q 2>/dev/null
+other seven feature
+edit seven-other t theirs
+git -C "$work/seven-other" push -q
+remote_before="$(remote_sha seven)"
+git -C "$work/seven" commit -q --amend -m mine-reworded
+if (cd "$work/seven" && bash "$script" --keep-base 2>/dev/null); then
+  fail "case 7: the script succeeded"
+fi
+[ "$(remote_sha seven)" = "$remote_before" ] \
+  || fail "case 7: the remote branch changed"
+
+echo "PASS: 7 cases"
