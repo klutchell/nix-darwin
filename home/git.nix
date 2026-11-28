@@ -3,7 +3,15 @@
   lib,
   pkgs,
   ...
-}: {
+}: let
+  gitSignPush = pkgs.writeShellApplication {
+    name = "git-sign-push";
+    runtimeInputs = [config.programs.git.package pkgs.gnugrep];
+    text = builtins.readFile ./scripts/git-sign-push.sh;
+  };
+in {
+  home.packages = [gitSignPush];
+
   # `programs.git` will generate the config file: ~/.config/git/config
   # to make git use this config file, `~/.gitconfig` should not exist!
   #
