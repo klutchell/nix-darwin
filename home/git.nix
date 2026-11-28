@@ -44,6 +44,7 @@ in {
       ".quint/"
       ".claude-tasks/"
       ".mcp/"
+      ".orca/"
     ];
 
     # includes = [
