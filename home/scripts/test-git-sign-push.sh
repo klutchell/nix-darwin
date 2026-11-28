@@ -36,26 +36,39 @@ new_repo() {
   git -C "$work/$1" switch -q -c feature
 }
 
+# other NAME BRANCH: a second clone of NAME's remote, on BRANCH. The second
+# clone pushes commits that the first clone has not fetched.
+other() {
+  git clone -q -b "$2" "$work/$1.git" "$work/$1-other" 2>/dev/null
+}
+
+statuses() { git -C "$work/$1" log --format=%G? "$2" | sort -u; }
+remote_sha() { git -C "$work/$1" ls-remote origin refs/heads/feature | cut -f1; }
+
 # Case 1: branch with no upstream. The script signs and pushes all commits.
 new_repo one
 git -C "$work/one" commit -q --allow-empty -m a
 git -C "$work/one" commit -q --allow-empty -m b
 (cd "$work/one" && bash "$script")
-sigs="$(git -C "$work/one" log --format=%G? origin/main..origin/feature | sort -u)"
-[ "$sigs" = G ] || fail "case 1: signature statuses are '$sigs', expected G"
+[ "$(statuses one origin/main..origin/feature)" = G ] \
+  || fail "case 1: not every commit is signed"
 
-# Case 2: branch with upstream. The pushed commit keeps its SHA.
-# The script signs only the new commit.
+# Case 2: branch with upstream, and origin/main moved. The script rebases onto
+# the new origin/main, signs both branch commits and force-pushes.
 new_repo two
 git -C "$work/two" commit -q --allow-empty -m pushed
 git -C "$work/two" push -q 2>/dev/null
-pushed="$(git -C "$work/two" rev-parse HEAD)"
 git -C "$work/two" commit -q --allow-empty -m new
+other two main
+git -C "$work/two-other" commit -q --allow-empty -m main-moved
+git -C "$work/two-other" push -q origin main
 (cd "$work/two" && bash "$script")
-git -C "$work/two" merge-base --is-ancestor "$pushed" origin/feature \
-  || fail "case 2: the script rewrote a published commit"
-[ "$(git -C "$work/two" log --format=%G? -1 origin/feature)" = G ] \
-  || fail "case 2: the new commit is not signed"
+git -C "$work/two" merge-base --is-ancestor origin/main origin/feature \
+  || fail "case 2: feature is not on the new origin/main"
+[ "$(git -C "$work/two" rev-list --count origin/main..origin/feature)" = 2 ] \
+  || fail "case 2: expected 2 branch commits"
+[ "$(statuses two origin/main..origin/feature)" = G ] \
+  || fail "case 2: not every branch commit is signed"
 
 # Case 3 (must fail): signing fails. The script exits non-zero.
 # The branch is unchanged, nothing is pushed, and no rebase is in progress.
@@ -68,9 +81,37 @@ if (cd "$work/three" && GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.signingkey \
 fi
 [ "$(git -C "$work/three" rev-parse HEAD)" = "$before" ] \
   || fail "case 3: the branch changed"
-[ -z "$(git -C "$work/three" ls-remote origin feature)" ] \
-  || fail "case 3: the script pushed"
+[ -z "$(remote_sha three)" ] || fail "case 3: the script pushed"
 [ ! -d "$(git -C "$work/three" rev-parse --git-path rebase-merge)" ] \
   || fail "case 3: a rebase is still in progress"
 
-echo "PASS: 3 cases"
+# Case 4: --keep-base. The pushed commit keeps its SHA, and the script signs
+# only the new commit.
+new_repo four
+git -C "$work/four" commit -q --allow-empty -m pushed
+git -C "$work/four" push -q 2>/dev/null
+pushed="$(git -C "$work/four" rev-parse HEAD)"
+git -C "$work/four" commit -q --allow-empty -m new
+(cd "$work/four" && bash "$script" --keep-base)
+git -C "$work/four" merge-base --is-ancestor "$pushed" origin/feature \
+  || fail "case 4: the script rewrote a published commit"
+[ "$(git -C "$work/four" log --format=%G? -1 origin/feature)" = G ] \
+  || fail "case 4: the new commit is not signed"
+
+# Case 5 (must fail): the remote branch has a commit that the local branch
+# lacks. The script exits non-zero, and the remote branch is unchanged.
+new_repo five
+git -C "$work/five" commit -q --allow-empty -m mine
+git -C "$work/five" push -q 2>/dev/null
+other five feature
+git -C "$work/five-other" commit -q --allow-empty -m theirs
+git -C "$work/five-other" push -q
+remote_before="$(remote_sha five)"
+git -C "$work/five" commit -q --allow-empty -m mine-2
+if (cd "$work/five" && bash "$script" 2>/dev/null); then
+  fail "case 5: the script succeeded"
+fi
+[ "$(remote_sha five)" = "$remote_before" ] \
+  || fail "case 5: the remote branch changed"
+
+echo "PASS: 5 cases"

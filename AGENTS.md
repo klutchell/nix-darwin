@@ -31,7 +31,8 @@ ref back, and nothing changes. Ask the user to run the merge in that case.
 ## Commits
 
 Agents commit with `-s` only. After `wt merge`, the user runs `git sign-push`
-on `main`. The script re-signs the unpushed `main` commits and pushes them.
+on `main`. The script rebases `main` onto the fresh `origin/main`, re-signs the
+unpushed commits and pushes them.
 
 This repository does not use conventional commits, and it does not use
 versionist. Write a short imperative subject, as the existing history does. Do
