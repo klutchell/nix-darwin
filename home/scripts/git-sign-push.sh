@@ -37,22 +37,27 @@ if [ "$keep_base" = true ]; then
   base="$(git merge-base HEAD "$default")"
 fi
 
-# has_upstream_changes succeeds when a merge of the upstream into HEAD leaves
-# the HEAD tree unchanged. That result means a local rewrite (squash, reword)
-# kept every change of the pushed commits.
-has_upstream_changes() {
-  local merged
-  merged="$(git merge-tree --write-tree HEAD "$upstream")" || return 1
-  [ "$merged" = "$(git rev-parse 'HEAD^{tree}')" ]
+# branch_held_upstream succeeds when an entry in the reflog of the current
+# branch contains the upstream. Then a local rewrite (squash, fixup, reword,
+# reorder) caused the difference. A fetch writes only the reflog of the remote
+# ref, so a commit that someone else pushed is not in the branch reflog.
+# Blind spot: a local rebase that drops a held upstream commit passes.
+branch_held_upstream() {
+  local branch sha
+  branch="$(git symbolic-ref -q HEAD)" || return 1
+  while read -r sha; do
+    git merge-base --is-ancestor "$upstream" "$sha" 2>/dev/null && return 0
+  done < <(git reflog show --format=%H "$branch")
+  return 1
 }
 
 # A rebase onto another base plus a force push would drop remote commits that
 # HEAD lacks. When the upstream is the base, the rebase keeps those commits.
-# With --keep-base, the guard also accepts a HEAD that has all the upstream
-# changes.
+# With --keep-base, the guard also accepts a branch that once held the
+# upstream.
 if [ -n "$upstream" ] && [ "$upstream" != "$base" ] \
   && ! git merge-base --is-ancestor "$upstream" HEAD \
-  && ! { [ "$keep_base" = true ] && has_upstream_changes; }; then
+  && ! { [ "$keep_base" = true ] && branch_held_upstream; }; then
   echo "error: $upstream has commits that HEAD lacks; integrate them first" >&2
   exit 1
 fi

@@ -52,6 +52,11 @@ edit() {
   git -C "$work/$1" commit -q -m "$3"
 }
 
+# autosquash NAME FORK: fold the fixup commits after FORK in clone NAME.
+autosquash() {
+  GIT_SEQUENCE_EDITOR=true git -C "$work/$1" rebase -q -i --autosquash "$2"
+}
+
 # Case 1: branch with no upstream. The script signs and pushes all commits.
 new_repo one
 git -C "$work/one" commit -q --allow-empty -m a
@@ -134,7 +139,7 @@ edit six f "fixup! one"
 edit six g "fixup! one"
 git -C "$work/six" push -q 2>/dev/null
 pushed_tree="$(git -C "$work/six" rev-parse 'HEAD^{tree}')"
-GIT_SEQUENCE_EDITOR=true git -C "$work/six" rebase -q -i --autosquash "$fork"
+autosquash six "$fork"
 edit six h new
 (cd "$work/six" && bash "$script" --keep-base)
 [ "$(git -C "$work/six" rev-list --count "$fork..origin/feature")" = 2 ] \
@@ -161,4 +166,41 @@ fi
 [ "$(remote_sha seven)" = "$remote_before" ] \
   || fail "case 7: the remote branch changed"
 
-echo "PASS: 7 cases"
+# Case 8: --keep-base after a local squash of unpushed fixups that edit the
+# lines of the pushed commit. A merge of the upstream into HEAD conflicts. The
+# script keeps the squash, signs it and force-pushes.
+new_repo eight
+fork="$(git -C "$work/eight" rev-parse HEAD)"
+edit eight f one
+git -C "$work/eight" push -q 2>/dev/null
+edit eight f "fixup! one"
+autosquash eight "$fork"
+local_tree="$(git -C "$work/eight" rev-parse 'HEAD^{tree}')"
+(cd "$work/eight" && bash "$script" --keep-base)
+[ "$(git -C "$work/eight" rev-list --count "$fork..origin/feature")" = 1 ] \
+  || fail "case 8: expected only the squash"
+[ "$(git -C "$work/eight" rev-parse 'origin/feature^{tree}')" = "$local_tree" ] \
+  || fail "case 8: the squash lost content"
+[ "$(statuses eight "$fork..origin/feature")" = G ] \
+  || fail "case 8: the squash is not signed"
+
+# Case 9 (must fail): case 8, and another clone pushed a commit on top of the
+# upstream. The script exits non-zero, and the remote branch is unchanged.
+new_repo nine
+fork="$(git -C "$work/nine" rev-parse HEAD)"
+edit nine f one
+git -C "$work/nine" push -q 2>/dev/null
+other nine feature
+edit nine-other t theirs
+git -C "$work/nine-other" push -q
+git -C "$work/nine" fetch -q
+remote_before="$(remote_sha nine)"
+edit nine f "fixup! one"
+autosquash nine "$fork"
+if (cd "$work/nine" && bash "$script" --keep-base 2>/dev/null); then
+  fail "case 9: the script succeeded"
+fi
+[ "$(remote_sha nine)" = "$remote_before" ] \
+  || fail "case 9: the remote branch changed"
+
+echo "PASS: 9 cases"
