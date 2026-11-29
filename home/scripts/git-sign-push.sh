@@ -53,11 +53,10 @@ branch_held_upstream() {
 
 # A rebase onto another base plus a force push would drop remote commits that
 # HEAD lacks. When the upstream is the base, the rebase keeps those commits.
-# With --keep-base, the guard also accepts a branch that once held the
-# upstream.
+# The guard also accepts a branch that once held the upstream.
 if [ -n "$upstream" ] && [ "$upstream" != "$base" ] \
   && ! git merge-base --is-ancestor "$upstream" HEAD \
-  && ! { [ "$keep_base" = true ] && branch_held_upstream; }; then
+  && ! branch_held_upstream; then
   echo "error: $upstream has commits that HEAD lacks; integrate them first" >&2
   exit 1
 fi

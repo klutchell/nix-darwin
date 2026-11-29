@@ -203,4 +203,22 @@ fi
 [ "$(remote_sha nine)" = "$remote_before" ] \
   || fail "case 9: the remote branch changed"
 
-echo "PASS: 9 cases"
+# Case 10: plain mode after a local squash of an unpushed fixup that edits the
+# line of the pushed commit, and a manual rebase onto a moved origin/main. The
+# script keeps the squash on the new origin/main, signs it and force-pushes.
+new_repo ten
+edit ten f one
+git -C "$work/ten" push -q 2>/dev/null
+edit ten f "fixup! one"
+other ten main
+edit ten-other m main-moved
+git -C "$work/ten-other" push -q origin main
+git -C "$work/ten" fetch -q
+autosquash ten origin/main
+(cd "$work/ten" && bash "$script")
+[ "$(git -C "$work/ten" rev-list --count origin/main..origin/feature)" = 1 ] \
+  || fail "case 10: expected only the squash on the new origin/main"
+[ "$(statuses ten origin/main..origin/feature)" = G ] \
+  || fail "case 10: the squash is not signed"
+
+echo "PASS: 10 cases"
