@@ -1,5 +1,5 @@
 {...}: let
-  wrapper = "/Users/kyle/src/klutchell/private-skills/scripts/claude-scheduled.sh";
+  wrapper = "/Users/kyle/src/klutchell/claude-config/scripts/claude-scheduled.sh";
   logDir = "/Users/kyle/Library/Logs/claude-scheduled";
 
   # launchd gets a minimal PATH — include dirs needed for claude + nix tools
