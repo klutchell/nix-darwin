@@ -11,9 +11,21 @@ field() { jq -r "$1 // empty" <<<"$input"; }
 state="${XDG_STATE_HOME:-$HOME/.local/state}/claude-gates/$(field .session_id)"
 mkdir -p "$state"
 
-# A git or gh call matches at the start of the command or after a separator.
-is_commit() { grep -Eq '(^|[;&|(]\s*)git(\s+-[Cc]\s+\S+)*\s+commit(\s|$)' <<<"$1"; }
-is_pr_open() { grep -Eq '(^|[;&|(]\s*)gh\s+pr\s+(create|ready)(\s|$)' <<<"$1"; }
+# strip_prog: remove heredoc bodies, then change each quoted string to "_".
+# Backslash escapes outside quotes stay. Commands in quotes ($(...),
+# bash -c, eval) are removed too, so they skip the gates.
+strip_prog=$(cat <<'JQ'
+gsub("(?<h><<-?[ \t]*\\\\?(?<q>['\"]?)(?<d>\\w+)\\k<q>[^\n]*)\n(?:[\\s\\S]*?\n)?\t*\\k<d>$"; "\(.h)\n")
+| gsub("(?<e>\\\\[\\s\\S])|'[^']*'|\"(?:\\\\[\\s\\S]|[^\"\\\\])*\""; .e // "_")
+JQ
+)
+# A git or gh call matches at the start of the command or after a separator,
+# and ends at a space, a separator or the end of the line. A commit can have
+# an env prefix and VAR=value assignments.
+start='(^|[;&|(]\s*)'
+end='([[:space:];&|)]|$)'
+is_commit() { grep -Eq "${start}(env\s+)?(\w+=\S*\s+)*git(\s+-[Cc]\s+\S+)*\s+commit${end}" <<<"$1"; }
+is_pr_open() { grep -Eq "${start}gh\s+pr\s+(create|ready)${end}" <<<"$1"; }
 
 # ran_since SKILL: SKILL ran after the last commit of this session.
 ran_since() {
@@ -22,7 +34,7 @@ ran_since() {
 
 block() { echo "$1" >&2; exit 2; }
 
-cmd="$(field .tool_input.command)"
+cmd="$(field ".tool_input.command // empty | $strip_prog")"
 case "$(field .hook_event_name):$(field .tool_name)" in
   UserPromptSubmit:)
     case "$(field .prompt)" in

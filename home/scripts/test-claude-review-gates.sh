@@ -82,4 +82,52 @@ sid=s12
 prompt 'please /simplify later'
 expect 2 12 'git commit -m x'
 
+# Each case below runs in a new session with no simplify, so a commit blocks.
+n=12
+fresh() { n=$((n + 1)); sid="s$n"; expect "$1" "$n" "$2"; }
+
+# A real commit blocks.
+fresh 2 'git commit -m x'
+fresh 2 'git -C /p commit -s -F f'
+fresh 2 'cd /p && git commit --amend'
+fresh 2 'foo; git commit'
+fresh 2 '(git commit)'
+fresh 2 'x | git commit -F -'
+fresh 2 'git -c k=v commit'
+fresh 2 'env GIT_X=1 git commit'
+fresh 2 'GIT_EDITOR=true git commit --amend'
+fresh 2 'git -C "/a b" commit -m x'
+fresh 2 'git commit -m "fix; git commit"'
+fresh 2 "git commit -F - <<'EOF'
+msg; git commit
+EOF"
+fresh 2 "git commit -m \"\$(cat <<'EOF'
+it's done
+EOF
+)\""
+fresh 2 'cat >f <<EOF
+body
+EOF
+git commit -F f'
+fresh 2 'echo \"; git commit'
+
+# A commit only in quotes, in a heredoc body, or under another name passes.
+fresh 0 "perl -e 'print 1; git -C /p commit -m x'"
+fresh 0 'echo "x; git commit"'
+fresh 0 "grep -E '(git commit)' file"
+fresh 0 'echo "it'\''s; git commit"'
+fresh 0 'cat <<EOF
+x; git commit
+EOF'
+fresh 0 "cat <<-'EOF'
+	x; git commit
+	EOF"
+fresh 0 'git commit-tree HEAD^{tree}'
+fresh 0 'git commit-graph write'
+fresh 0 'git log --grep commit'
+
+# A known miss: a commit in bash -c or eval passes.
+fresh 0 'bash -c "git commit -m x"'
+fresh 0 "eval 'git commit -m x'"
+
 echo "PASS: $cases cases"
