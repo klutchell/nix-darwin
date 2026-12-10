@@ -100,6 +100,11 @@ in {
         default = "current";
         autoSetupRemote = true;
       };
+      url = {
+        "https://github.com/".insteadOf = "git@github.com:";
+        # Identity rule: push URLs try pushInsteadOf first, so pushes stay on SSH.
+        "git@github.com:".pushInsteadOf = "git@github.com:";
+      };
       pull = {
         ff = "only";
         rebase = true;
