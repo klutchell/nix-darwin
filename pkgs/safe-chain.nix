@@ -1,14 +1,14 @@
 {pkgs ? import <nixpkgs> {}}:
 pkgs.stdenv.mkDerivation rec {
   pname = "safe-chain";
-  version = "1.5.20";
+  version = "1.5.31";
 
   dontStrip = true;
   dontUnpack = true;
 
   src = pkgs.fetchurl {
     url = "https://github.com/AikidoSec/safe-chain/releases/download/${version}/safe-chain-macos-arm64";
-    sha256 = "sha256-d53W7aMwmetQ47EWxnmDi0RBzE4saA1dr9/IU0JjoCA=";
+    sha256 = "sha256-MGGf9EyzIZVokeTEpK103Rk0qNyuTQlBd2vVk5XcpVY=";
   };
 
   installPhase = ''
