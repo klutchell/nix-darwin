@@ -124,7 +124,7 @@
           if ! saml2aws configure --profile "$AWS_PROFILE" --idp-provider Browser \
             --url "https://accounts.google.com/o/saml2/initsso?idpid=C04e1utuw&spid=447476946884&forceauthn=false" \
             --browser-type chromium \
-            --session-duration 43200 \
+            --session-duration 3600 \
             --skip-prompt; then
             echo "❌ saml2aws configure failed"
             return 1
