@@ -94,7 +94,6 @@
     casks = [
       # # https://nikitabobko.github.io/AeroSpace/guide#installation
       # "nikitabobko/tap/aerospace"
-      "alcove"
       "appcleaner"
       # "brave-browser"
       "cloudflare-warp"
