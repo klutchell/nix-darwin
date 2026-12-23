@@ -74,6 +74,11 @@
 
     taps = [
       "homebrew/cask"
+      # Homebrew 6+ refuses untrusted third-party taps; this replaces `brew trust docker/tap`.
+      {
+        name = "docker/tap";
+        trusted = true;
+      }
     ];
 
     # `brew install`
@@ -101,6 +106,7 @@
       "claude"
       "claude-code@latest"
       "cryptomator"
+      "docker/tap/sbx" # Docker Sandboxes CLI, for the sbx-orca Orca plugin
       # "docker-desktop"
       "esphome-device-builder"
       "etcher"
