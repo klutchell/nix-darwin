@@ -95,6 +95,7 @@
       # # https://nikitabobko.github.io/AeroSpace/guide#installation
       # "nikitabobko/tap/aerospace"
       "appcleaner"
+      "bb" # agent IDE, experimenting
       # "brave-browser"
       "cloudflare-warp"
       "claude"
@@ -105,6 +106,7 @@
       "etcher"
       "ghostty"
       # "google-drive"
+      "herdr-app" # agent terminal app, experimenting
       "homebrew-app"
       "iina"
       # "logi-options+"
