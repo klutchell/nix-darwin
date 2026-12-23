@@ -126,6 +126,7 @@
       "setapp"
       "signal"
       "spotify"
+      "sprites" # sprite CLI; nixpkgs rc43 lacks --json and exec flags the Orca plugin needs
       "superduper"
       "tailscale-app"
       "tinycast"

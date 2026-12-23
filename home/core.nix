@@ -50,7 +50,7 @@ in {
     podman # Program for managing pods, containers and container images
     podman-compose # Implementation of docker-compose with podman backend
     skopeo # A command line utility for various operations on container images and image repositories
-    sprite # Fly.io Sprites CLI — persistent, hardware-isolated microVM sandboxes
+    # sprite: the "sprites" cask in modules/apps.nix supplies it, because nixpkgs lags upstream
 
     # gnu coreutils
     coreutils
