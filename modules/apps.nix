@@ -79,6 +79,12 @@
         name = "docker/tap";
         trusted = true;
       }
+      # arbitre is not in homebrew-core; the repo doubles as its tap.
+      {
+        name = "jdx/arbitre";
+        clone_target = "https://github.com/jdx/arbitre";
+        trusted = true;
+      }
     ];
 
     # `brew install`
@@ -116,6 +122,7 @@
       "herdr-app" # agent terminal app, experimenting
       "homebrew-app"
       "iina"
+      "jdx/arbitre/arbitre" # GitHub Actions linter and runner
       # "logi-options+"
       "league-of-legends" # installer only
       "lm-studio"
