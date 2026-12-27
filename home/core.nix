@@ -263,113 +263,6 @@ in {
         s = "~/src";
       };
     };
-
-    # Smarter cd — tracks frecency for zoxide-powered tools like zsm
-    # https://github.com/ajeetdsouza/zoxide
-    zoxide = {
-      enable = true;
-      enableBashIntegration = true;
-      enableZshIntegration = true;
-    };
-
-    # Terminal Workspace with Batteries Included
-    # https://zellij.dev/
-    zellij = {
-      enable = true;
-      enableBashIntegration = false;
-      enableZshIntegration = false;
-      extraConfig = builtins.readFile ./zellij.kdl;
-      # layouts = {
-      #   dev = {
-      #     layout = {
-      #       _children = [
-      #         {
-      #           default_tab_template = {
-      #             _children = [
-      #               {
-      #                 pane = {
-      #                   size = 1;
-      #                   borderless = true;
-      #                   plugin = {
-      #                     location = "zellij:tab-bar";
-      #                   };
-      #                 };
-      #               }
-      #               {"children" = {};}
-      #               {
-      #                 pane = {
-      #                   size = 2;
-      #                   borderless = true;
-      #                   plugin = {
-      #                     location = "zellij:status-bar";
-      #                   };
-      #                 };
-      #               }
-      #             ];
-      #           };
-      #         }
-      #         {
-      #           tab = {
-      #             _props = {
-      #               name = "Project";
-      #               focus = true;
-      #             };
-      #             _children = [
-      #               {
-      #                 pane = {
-      #                   command = "nvim";
-      #                 };
-      #               }
-      #             ];
-      #           };
-      #         }
-      #         {
-      #           tab = {
-      #             _props = {
-      #               name = "Git";
-      #             };
-      #             _children = [
-      #               {
-      #                 pane = {
-      #                   command = "lazygit";
-      #                 };
-      #               }
-      #             ];
-      #           };
-      #         }
-      #         {
-      #           tab = {
-      #             _props = {
-      #               name = "Files";
-      #             };
-      #             _children = [
-      #               {
-      #                 pane = {
-      #                   command = "yazi";
-      #                 };
-      #               }
-      #             ];
-      #           };
-      #         }
-      #         {
-      #           tab = {
-      #             _props = {
-      #               name = "Shell";
-      #             };
-      #             _children = [
-      #               {
-      #                 pane = {
-      #                   command = "zsh";
-      #                 };
-      #               }
-      #             ];
-      #           };
-      #         }
-      #       ];
-      #     };
-      #   };
-      # };
-    };
   };
 
   services = {
@@ -479,11 +372,6 @@ in {
     fi
   '';
 
-  home.file.".config/zellij/plugins/zsm.wasm".source = pkgs.fetchurl {
-    url = "https://github.com/liam-mackie/zsm/releases/download/v0.4.1/zsm.wasm";
-    sha256 = "026bpn09r6rsjsvrd21l0l4jzsq0cggbn9dgvammjh87q7s9yl7r";
-  };
-
   home.file.".config/ghostty/config".text = ''
     macos-option-as-alt = true
     copy-on-select = clipboard
@@ -511,55 +399,6 @@ in {
     {
       "proseWrap": "always",
       "printWidth": 80
-    }
-  '';
-
-  home.file.".config/zellij/layouts/session-picker.kdl".text = ''
-    layout {
-        pane size=1 borderless=true {
-            plugin location="file:~/.config/zellij/plugins/zsm.wasm" {
-                default_layout "dev"
-                show_resurrectable_sessions true
-                base_paths "/Users/kyle"
-            }
-        }
-    }
-  '';
-
-  home.file.".config/zellij/layouts/dev.kdl".text = ''
-    layout {
-        default_tab_template {
-            pane size=1 borderless=true {
-                plugin location="zellij:tab-bar"
-            }
-            children
-            pane size=2 borderless=true {
-                plugin location="zellij:status-bar"
-            }
-        }
-
-        tab focus=true {
-            pane split_direction="vertical" {
-                pane size="50%" {
-                    command "claude"
-                    name "Claude Code"
-                }
-                pane size="50%" {
-                    command "lazygit"
-                    name "lazygit"
-                }
-            }
-            pane split_direction="vertical" size="50%" {
-                pane size="50%" {
-                    command "nnn"
-                    args "-a"
-                    name "nnn"
-                }
-                pane size="50%" {
-                    name "terminal"
-                }
-            }
-        }
     }
   '';
 }
