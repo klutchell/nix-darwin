@@ -5,6 +5,10 @@
   # enable flakes globally
   nix.settings.experimental-features = ["nix-command" "flakes"];
 
+  # Resolve flake ids such as nixpkgs from the pinned system registry only.
+  # The global registry fetch costs a network call, and the agent sandbox denies it.
+  nix.settings.flake-registry = "";
+
   # Allow unfree packages
   nixpkgs.config.allowUnfree = true;
 
