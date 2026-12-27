@@ -1,18 +1,13 @@
-{
-  config,
-  lib,
-  ...
-}: let
-  # The private repo holds the content and its installer. This repo is public,
-  # so it only runs the installer.
-  install = "${config.home.homeDirectory}/src/klutchell/claude-config/install.sh";
+{config, ...}: let
+  # The private repo holds the content. This repo is public, so it only links
+  # to the checkout. Out-of-store links make checkout edits apply at once.
+  repo = "${config.home.homeDirectory}/src/klutchell/claude-config";
+  link = path: {
+    source = config.lib.file.mkOutOfStoreSymlink "${repo}/${path}";
+    # An older installer made these same links; replace them.
+    force = true;
+  };
 in {
-  # Run after home-manager's own links are in place.
-  home.activation.claudeConfig = lib.hm.dag.entryAfter ["linkGeneration"] ''
-    if [[ -x "${install}" ]]; then
-      run "${install}"
-    else
-      warnEcho "${install} is missing, skipping Claude Code instructions and skills"
-    fi
-  '';
+  home.file.".claude/CLAUDE.md" = link "global-instructions.md";
+  home.file.".claude/rules" = link "rules";
 }
