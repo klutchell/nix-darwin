@@ -144,6 +144,7 @@
       "sprites" # sprite CLI; nixpkgs rc43 lacks --json and exec flags the Orca plugin needs
       "superduper"
       "tailscale-app"
+      "tart" # macOS and Linux VMs (https://tart.run)
       "tinycast"
       "ungoogled-chromium"
       "visual-studio-code"
