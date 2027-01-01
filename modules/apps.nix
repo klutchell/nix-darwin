@@ -100,6 +100,7 @@
       "worktrunk" # Git worktree management CLI
       "mole" # Deep clean and optimize your Mac. (https://github.com/tw93/Mole)
       "dockerfmt" # Dockerfile formatter; move to nixpkgs (home/core.nix) at 1.0+
+      "container" # Apple's Linux container CLI (https://github.com/apple/container)
     ];
 
     # `brew install --cask`
